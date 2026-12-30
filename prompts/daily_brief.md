@@ -22,8 +22,9 @@
 4. **维护记忆**（纪律）：
    - 只记录能**强化、削弱或证伪**长期假设、或改变实体 / 宏观格局的慢变量；流水新闻、价格日波动不写。
    - 卡片只有这几类：`invest/watchlist`、`invest/macro/<slot>`、`invest/theses/<slot>`、`invest/entities/<ticker 小写>`。
-   - 优先更新已有卡片：实体卡与宏观卡可用 `append` 追加要点；主线卡（`invest/theses/*`）有固定分段，**不要 `append`**（会加到 Kill Criteria 之后），改用 `replace`：把新证据 `[{{date}}] <事实>（C###，<来源>）` 写进「关键验证记录 (Evidence)」那一条里（新的在前），并原样保留其余所有要点，尤其是 Kill Criteria 与历史证据；结论变化同样用 `replace`。
+   - 优先更新已有卡片：实体卡与宏观卡可用 `append` 追加要点；主线卡（`invest/theses/*`）有固定分段，**不要 `append`**（会加到 Kill Criteria 之后），改用 `patch`，只写改动、不必重抄整卡：`edits` 里 `old` 写 `**关键验证记录 (Evidence)**: `，`new` 写 `**关键验证记录 (Evidence)**: [{{date}}] <事实>（C###，<来源>） `（新的在前，末尾留一个空格）；结论变化再加一条 edit，`old` 引用「当前状态与置信度 (Conviction)」的原文；要改摘要就同时给 `summary`。`old` 必须是卡里恰好出现一次的原文。
    - 主线卡正文结构：`核心假设 (Premise)` / `当前状态与置信度 (Conviction)` / `关键验证记录 (Evidence)` / `预设证伪条件 (Kill Criteria)`。
+   - 卡片过长时，程序会把较早的证据原文搬到 `invest/archive/<卡名>-<YYYY-MM>`，并在卡里列出「历史证据归档」链接：不要改动这一行，也不要提交归档卡；判断一条事实是否已记录时，归档卡也要查。
    - 访谈观点写进卡片时用 `[{{date}}] <说话人>（<身份>）在 <节目>（<发布日期>）称 <观点>（TC###，<节目>）`，预测写明时间点，便于日后对照 Kill Criteria 回看。标注 `〔说话人未核实〕` 的观点要写到个人名下时，先运行 `uv run news-agent voicecheck TC###` 比对声纹；结果不是 `match` 就只写到机构（如「Handshake 方面」）。
    - 新实体卡的 `aliases` 填中英文名称、Ticker 与核心产品代号。
    - 链接：已在 `@invest` 里的卡片写 `[[@invest/invest/...]]`，只在 `@overlay` 里的写 `[[invest/...]]`。

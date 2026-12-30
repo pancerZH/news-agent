@@ -1,5 +1,5 @@
-"""news-agent CLI: init-memory / prep / run / review / propose / mem / search / show / read / claims / voicecheck / verify /
-runs / mail."""
+"""news-agent CLI: init-memory / prep / run / review / archive / propose / mem / search / show / read / claims / voicecheck /
+verify / runs / mail."""
 
 import argparse
 import json
@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from . import collect, db, embed_cluster, mail, market, propose, runner, transcripts
+from . import archive, collect, db, embed_cluster, mail, market, propose, runner, transcripts
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "config.toml"
 
@@ -205,6 +205,14 @@ def review(cfg: dict, root: Path, issue: str, harness: str, packet: Path, report
     return False
 
 
+def archive_evidence(cfg: dict) -> bool:
+    """Move the older evidence of oversized invest/* cards to invest/archive/. Returns False when it had problems."""
+    moved, problems = archive.archive(cfg["memory"])
+    print("\n".join(f"archive: {m}" for m in moved) or "archive: no oversized cards")
+    print_problems({"problems": problems})
+    return not problems
+
+
 def read_memory(mem: dict, args) -> int:
     """`news-agent mem`: the harness sessions' only `mindslice` on the command line (their own is denied in config.toml).
     Read only, with the workspace filled in, so a session never builds a `mindslice` command itself."""
@@ -252,6 +260,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-review", action="store_true", help="skip the memory review: proposals stay in staging")
     p = sub.add_parser("review", help="let an independent session review the staged invest/* memory changes")
     p.add_argument("--harness")
+    sub.add_parser("archive", help="move the older evidence of oversized invest/* cards to invest/archive/")
     p = sub.add_parser("propose", help="check invest/* memory changes (JSON) and stage them for review")
     p.add_argument("source", help="JSON file with one change or a list of them ('-' = stdin)")
     p = sub.add_parser("mem", help="read the MindSlice memory: search, read cards, or list staged changes (diff)")
@@ -310,12 +319,16 @@ def main(argv: list[str] | None = None) -> int:
         ok = deliver(cfg, title, report, meta["status"]) if meta["report"] else True
         if cfg["review"]["enabled"] and not args.no_review:
             ok = review(cfg, root, issue, harness, packet, report) and ok
+        ok = archive_evidence(cfg) and ok
         return 0 if meta["status"] == "ok" and ok else 1
 
     if args.cmd == "review":
         report = (root / cfg["paths"]["reports"] / "latest.md").resolve()
         packet = root / cfg["paths"]["packets"] / f"{report.stem}.md"
         return 0 if review(cfg, root, report.stem, args.harness or cfg["harness"]["default"], packet, report) else 1
+
+    if args.cmd == "archive":
+        return 0 if archive_evidence(cfg) else 1
 
     if args.cmd == "propose":
         try:

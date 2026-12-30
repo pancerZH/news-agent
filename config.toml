@@ -99,6 +99,10 @@ keywords = [
 [memory]
 workspace = "~/mindslice"
 mindslice = "mindslice"          # CLI；uv run 时来自本项目 venv
+# 每次 run 审阅完后，正文（摘要 + 条目）超过 max_card_chars 的主线 / 实体 / 宏观卡只留最近约 keep_evidence_chars 字符的
+# 带日期证据，更早的由程序按月原文搬到 invest/archive/<卡名>-<YYYY-MM>；也可手动 `news-agent archive`
+max_card_chars = 5000
+keep_evidence_chars = 4000
 
 # 访谈/播客文稿：prep 时识别带说话人标注的全文与 `vtt = true` 信源的字幕，各起一个 harness 会话抽取带说话人的观点，
 # 列进数据包「访谈观点」一节。只处理近 lookback_days 天发布、[entities] 实体提及密度够高的文稿。

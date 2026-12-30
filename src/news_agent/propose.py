@@ -19,6 +19,7 @@ LISTS = {"tags", "aliases", "extends", "supersedes"}
 SECTIONS = ("**核心假设 (Premise)**", "**当前状态与置信度 (Conviction)**", "**关键验证记录 (Evidence)**",
             "**预设证伪条件 (Kill Criteria)**")
 DATED = re.compile(r"\[\d{4}-\d{2}-\d{2}\]")
+ARCHIVED = re.compile(r"invest/archive/[a-z0-9-]+")
 
 
 def _texts(w: dict) -> list[str]:
@@ -54,7 +55,7 @@ def check(w: dict, ws: Path, baked: Path | None, batch: set[str]) -> list[str]:
     if op not in OPS:
         problems.append(f"{card}: op 只能是 {' / '.join(OPS)}")
     if op == "append" and card.startswith("invest/theses/"):
-        problems.append(f"{card}: 主线卡不能 append（会加到 Kill Criteria 之后），改用 replace")
+        problems.append(f"{card}: 主线卡不能 append（会加到 Kill Criteria 之后），改用 patch")
     if op == "patch" and not w.get("edits"):
         problems.append(f"{card}: patch 需要 edits")
     if not w.get("reason"):
@@ -81,8 +82,8 @@ def current_body(engine, table, card: str) -> str:
 
 
 def check_thesis(engine, table, w: dict) -> list[str]:
-    """Thesis cards keep their four sections, and no change drops a section or a dated evidence entry: a rewrite is
-    compared with the current card, a patch edit with the text it replaces."""
+    """Thesis cards keep their four sections, and no change drops a section, a dated evidence entry or a link to the
+    archived evidence: a rewrite is compared with the current card, a patch edit with the text it replaces."""
     card, op = w["id"], w.get("op", "create")
     if not card.startswith("invest/theses/"):
         return []
@@ -98,8 +99,9 @@ def check_thesis(engine, table, w: dict) -> list[str]:
     for old, new in pairs:
         lost = [s for s in SECTIONS if s in old and s not in new]
         lost += sorted((Counter(DATED.findall(old)) - Counter(DATED.findall(new))).elements())
+        lost += sorted(set(ARCHIVED.findall(old)) - set(ARCHIVED.findall(new)))
         if lost:
-            problems.append(f"{card}: 改动丢掉了原有的 {'、'.join(lost)}；四段结构和带日期的历史证据要原样保留")
+            problems.append(f"{card}: 改动丢掉了原有的 {'、'.join(lost)}；四段结构、带日期的历史证据和归档链接要原样保留")
     return problems
 
 
